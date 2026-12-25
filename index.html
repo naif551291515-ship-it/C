@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>ARGUS-LOCAL v6.2 — Signal Radar + TinyAI Core</title>
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ARGUS-LOCAL%22%2C%22short_name%22%3A%22ARGUS%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0c10%22%2C%22theme_color%22%3A%2200ff9c%22%7D">
+<style>
+  :root{--bg:#0a0c10;--panel:#12161d;--border:#1f2733;--text:#c9d1d9;--dim:#6e7681;--accent:#00ff9c;--warn:#ffb347;--danger:#ff4d6d;--blue:#58a6ff;--purple:#b392f0;--cyan:#39c5cf;--surface:#05070a;--card:#0d1117}
+  body.light{--bg:#f4f7fa;--panel:#ffffff;--border:#d0d7de;--text:#1f2328;--dim:#57606a;--accent:#059669;--warn:#b45309;--danger:#dc2626;--blue:#0969da;--purple:#6f42c1;--cyan:#0e7490;--surface:#eef2f6;--card:#f8fafc}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Courier New',ui-monospace,monospace;font-size:13px;line-height:1.5;padding:16px;direction:rtl}
+  .wrap{max-width:1440px;margin:0 auto}
+  header{border:1px solid var(--border);background:var(--panel);padding:14px 18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  header h1{font-size:16px;color:var(--accent);letter-spacing:1px}
+  header .sub{color:var(--dim);font-size:11px;direction:ltr;text-align:left}
+  .tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{background:var(--panel);border:1px solid var(--border);color:var(--dim);padding:8px 13px;cursor:pointer;font-family:inherit;font-size:12px;transition:all .15s}
+  .tab:hover{color:var(--text);border-color:var(--accent)}
+  .tab.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:bold}
+  .panel{background:var(--panel);border:1px solid var(--border);padding:16px;margin-bottom:14px}
+  .panel h2{font-size:13px;color:var(--blue);margin-bottom:10px;letter-spacing:.5px}
+  .panel h3{font-size:12px;color:var(--warn);margin:12px 0 6px}
+  button.action{background:var(--accent);color:#000;border:none;padding:9px 15px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:bold}
+  button.action:hover{opacity:.88}
+  button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent);padding:8px 13px;cursor:pointer;font-family:inherit;font-size:12px}
+  button.secondary:hover{background:rgba(0,255,156,.1)}
+  button.ghost{background:transparent;color:var(--dim);border:1px solid var(--border);padding:8px 13px;cursor:pointer;font-family:inherit;font-size:12px}
+  button.ghost:hover{color:var(--text);border-color:var(--text)}
+  button.danger{background:transparent;color:var(--danger);border:1px solid var(--danger);padding:8px 13px;cursor:pointer;font-family:inherit;font-size:12px}
+  input[type=text],select,textarea{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:12px;padding:7px 10px}
+  textarea{width:100%;min-height:80px;resize:vertical;direction:ltr;text-align:left}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  .log{background:var(--surface);border:1px solid var(--border);padding:10px;max-height:260px;overflow-y:auto;font-size:11px;color:var(--dim);white-space:pre-wrap;word-break:break-all;direction:ltr;text-align:left}
+  .log .ok{color:var(--accent)} .log .warn{color:var(--warn)} .log .err{color:var(--danger)} .log .info{color:var(--blue)} .log .purple{color:var(--purple)} .log .cyan{color:var(--cyan)}
+  .ai-bar{border:1px solid var(--purple);background:rgba(179,146,240,.08);padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .ai-bar .ai-title{color:var(--purple);font-weight:bold;font-size:12px}
+  .ai-bar .ai-text{color:var(--text);font-size:12px;flex:1}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .card{background:var(--card);border:1px solid var(--border);padding:8px;font-size:11px}
+  .card img{width:100%;height:120px;object-fit:cover;background:#000;display:block;margin-bottom:6px}
+  .card .meta{color:var(--dim);word-break:break-all;line-height:1.4;direction:ltr;text-align:left}
+  .kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:12px}
+  .kv .k{color:var(--dim)} .kv .v{color:var(--text);word-break:break-all;direction:ltr;text-align:left}
+  .kv .v.good{color:var(--accent)} .kv .v.bad{color:var(--danger)}
+  .hidden{display:none}
+  .signal-card,.fusion-item,.sensor-card{border:1px solid var(--border);padding:10px;margin-bottom:8px;background:var(--card)}
+  .signal-card .name,.sensor-card .name{color:var(--blue);font-weight:bold}
+  .signal-card .strength,.sensor-card .val{color:var(--accent);font-size:13px}
+  .signal-card .addr,.sensor-card .detail,.fusion-item .detail{color:var(--dim);font-size:11px;direction:ltr;text-align:left}
+  .row{display:flex;gap:12px;flex-wrap:wrap} .row>*{flex:1 1 280px}
+  .alert-box{border:1px solid var(--cyan);background:rgba(57,197,207,.08);padding:10px;margin:10px 0;color:var(--cyan);font-size:12px}
+  .alert-box.warn{border-color:var(--warn);background:rgba(255,179,71,.08);color:var(--warn)}
+  .alert-box.purple{border-color:var(--purple);background:rgba(179,146,240,.08);color:var(--purple)}
+  #map{height:380px;width:100%;border:1px solid var(--border);margin-top:10px}
+  #radarCanvas{width:100%;max-width:720px;height:720px;border:1px solid var(--border);background:var(--surface);display:block;margin:10px auto;border-radius:50%}
+  #radar3dCanvas{width:100%;max-width:860px;height:540px;border:1px solid var(--border);background:var(--surface);display:block;margin:10px auto;cursor:grab}
+  #radar3dCanvas:active{cursor:grabbing}
+  #kalmanChart{width:100%;height:140px;background:var(--surface);border:1px solid var(--border);display:block;margin-top:8px}
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--panel);border:1px solid var(--accent);color:var(--accent);padding:10px 16px;font-size:12px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+  .badge{display:inline-block;padding:2px 6px;font-size:10px;border:1px solid var(--border);margin-left:4px}
+  .badge.ok{color:var(--accent);border-color:var(--accent)}
+  .badge.warn{color:var(--warn);border-color:var(--warn)}
+  .badge.err{color:var(--danger);border-color:var(--danger)}
+  .badge.purple{color:var(--purple);border-color:var(--purple)}
+  .radar-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin-bottom:10px}
+  .radar-controls label{color:var(--dim);font-size:12px}
+  .blip-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:10px}
+  .blip{border:1px solid var(--border);padding:8px;background:var(--card);font-size:11px;cursor:pointer}
+  .blip.locked{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}
+  .blip .id{color:var(--cyan);font-weight:bold}
+  .blip .type{color:var(--warn);font-weight:bold}
+  .blip .dist{color:var(--accent)}
+  .blip .conf{color:var(--purple)}
+  .sensor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
+  .rule-item{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--border);padding:6px 10px;margin-bottom:5px;background:var(--card);font-size:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>◆ ARGUS-LOCAL v6.2</h1>
+      <div class="sub">Signal Radar · 3D Orbit · Kalman Chart · TinyAI Core · Latency Probe · GeoJSON/KML · SHA-256</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="sub" id="envStatus">…</div>
+      <button class="secondary" id="aiGlobalBtn">🧠 تحليل شامل (TinyAI)</button>
+      <button class="ghost" id="themeToggle" title="تبديل المظهر">☀/☾</button>
+    </div>
+  </header>
+
+  <div class="ai-bar" id="aiBanner">
+    <div><span class="ai-title">🧠 TinyAI Live:</span></div>
+    <div class="ai-text" id="aiBannerText">جاهز لمراقبة الرادار، الصور، الشبكة، الأجهزة، والمستشعرات محلياً بدون خوادم.</div>
+    <div id="aiBannerScore"><span class="badge ok">Risk: 0%</span></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="radar">📡 الرادار + 3D + Kalman</button>
+    <button class="tab" data-tab="images">🖼 صور + SHA-256 + EXIF</button>
+    <button class="tab" data-tab="position">📍 الموقع + مسار + GeoJSON</button>
+    <button class="tab" data-tab="devices">🔌 الأجهزة + GATT + Capabilities</button>
+    <button class="tab" data-tab="signals">📶 إشارات + Latency</button>
+    <button class="tab" data-tab="sensors">🌡 المستشعرات</button>
+    <button class="tab" data-tab="neural">🧠 TinyAI + القواعد</button>
+    <button class="tab" data-tab="fusion">🔗 الدمج الذكي</button>
+    <button class="tab" data-tab="tools">🛠 أدوات</button>
+    <button class="tab" data-tab="export">💾 تصدير</button>
+  </div>
+
+  <!-- RADAR -->
+  <div class="panel" id="tab-radar">
+    <h2>// الرادار المتقدم — تصنيف + تصفية + قفل هدف + رسم Kalman + 3D بالماوس</h2>
+    <div class="radar-controls">
+      <label>نطاق: <input type="range" id="radarRange" min="10" max="2000" value="200" step="10"> <span id="radarRangeVal">200</span>m</label>
+      <label>سرعة: <input type="range" id="radarSpeed" min="1" max="10" value="5"></label>
+      <label><input type="checkbox" id="radarTrails" checked> مسارات</label>
+      <label><input type="checkbox" id="radarLabels" checked> تسميات</label>
+      <label><input type="checkbox" id="radarHeatmap"> Heatmap مطبّع</label>
+      <label><input type="checkbox" id="radar3DMode"> وضع 3D (اسحب للتدوير)</label>
+      <label><input type="checkbox" id="radarOnlyMeasured"> المقاسة فقط</label>
+    </div>
+    <div class="controls" style="justify-content:center">
+      <input type="text" id="blipSearch" placeholder="بحث باسم الهدف…" style="width:180px">
+      <select id="blipFilterType">
+        <option value="ALL">كل الفئات</option>
+        <option value="GPS-NODE">GPS-NODE</option>
+        <option value="RF-BT-BEACON">RF-BT-BEACON</option>
+        <option value="LINK-RTT">LINK-RTT</option>
+        <option value="BUS-USB-IF">BUS-USB-IF</option>
+        <option value="GEO-EXIF-ASSET">GEO-EXIF-ASSET</option>
+        <option value="MEDIA-OBJ">MEDIA-OBJ</option>
+        <option value="TELEMETRY-SIG">TELEMETRY-SIG</option>
+        <option value="IMU-SENSOR">IMU-SENSOR</option>
+      </select>
+      <button class="action" id="radarStartBtn">تشغيل الرادار</button>
+      <button class="secondary" id="radarStopBtn">إيقاف</button>
+      <button class="secondary" id="radarScanBtn">مسح + تصنيف AI</button>
+      <button class="secondary" id="radarScreenshotBtn">📷 لقطة</button>
+      <button class="secondary" id="radarVideoBtn">🎥 تسجيل</button>
+      <button class="ghost" id="radarClearBtn">مسح</button>
+    </div>
+    <canvas id="radarCanvas" width="720" height="720"></canvas>
+    <canvas id="radar3dCanvas" width="860" height="540" style="display:none"></canvas>
+    <div class="row" style="margin-top:10px">
+      <div class="panel" style="margin:0">
+        <h3>قفل الهدف + منحنى Kalman (اضغط على أي هدف بالأسفل)</h3>
+        <div id="lockedInfo" class="small">لم يتم قفل هدف بعد.</div>
+        <canvas id="kalmanChart" width="600" height="140"></canvas>
+      </div>
+      <div class="panel" style="margin:0">
+        <h3>سجل الرادار + تشخيص TinyAI</h3>
+        <div id="radarLog" class="log" style="max-height:175px">جاهز</div>
+      </div>
+    </div>
+    <h3>الأهداف المصنّفة (Blips)</h3>
+    <div id="blipList" class="blip-list"></div>
+  </div>
+
+  <!-- IMAGES -->
+  <div class="panel hidden" id="tab-images">
+    <h2>// فحص الصور + EXIF + بصمة SHA-256 + تقييم TinyAI</h2>
+    <div class="controls">
+      <button class="action" id="scanImagesBtn">فحص صور الصفحة</button>
+      <button class="secondary" id="scanRemoteBtn">جلب صورة</button>
+      <button class="secondary" id="uploadBtn">رفع صورة</button>
+      <button class="ghost" id="clearImagesBtn">مسح</button>
+      <button class="ghost" id="reverseSearchBtn">بحث عكسي</button>
+    </div>
+    <input type="file" id="uploadInput" accept="image/*" multiple style="display:none">
+    <div id="imageLog" class="log" style="margin-bottom:12px;">جاهز</div>
+    <div id="imageGrid" class="grid"></div>
+  </div>
+
+  <!-- POSITION -->
+  <div class="panel hidden" id="tab-position">
+    <h2>// الموقع الجغرافي + تتبّع المسار (Polyline) + GeoJSON</h2>
+    <div class="controls">
+      <button class="action" id="geoBtn">طلب الموقع</button>
+      <button class="secondary" id="ipGeoBtn">موقع IP</button>
+      <button class="secondary" id="watchBtn">متابعة المسار</button>
+      <button class="ghost" id="leafletBtn">خريطة + مسار</button>
+      <button class="secondary" id="heatmapBtn">Heatmap</button>
+      <button class="secondary" id="geojsonBtn">تصدير GeoJSON</button>
+    </div>
+    <div id="geoLog" class="log" style="margin-bottom:12px;">جاهز</div>
+    <div class="row">
+      <div class="panel">
+        <h3>GPS + إحصائيات المسار</h3>
+        <div class="kv">
+          <div class="k">status</div><div class="v" id="geoStatus">—</div>
+          <div class="k">lat / lon</div><div class="v" id="geoCoords">—</div>
+          <div class="k">accuracy</div><div class="v" id="geoAcc">—</div>
+          <div class="k">speed</div><div class="v" id="geoSpeed">—</div>
+          <div class="k">total dist</div><div class="v" id="geoTotalDist">0 m</div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>IP</h3>
+        <div class="kv">
+          <div class="k">ip</div><div class="v" id="ipAddr">—</div>
+          <div class="k">country / city</div><div class="v" id="ipLoc">—</div>
+          <div class="k">isp</div><div class="v" id="ipIsp">—</div>
+        </div>
+      </div>
+    </div>
+    <div id="map"></div>
+  </div>
+
+  <!-- DEVICES -->
+  <div class="panel hidden" id="tab-devices">
+    <h2>// الأجهزة + GATT (قراءة/إشعارات) + Capabilities Matrix</h2>
+    <div class="controls">
+      <button class="action" id="btScanBtn">فحص Bluetooth</button>
+      <button class="secondary" id="btGattBtn">قراءة GATT</button>
+      <button class="secondary" id="usbBtn">USB Descriptors</button>
+      <button class="secondary" id="mediaBtn">Media Devices</button>
+      <button class="secondary" id="capsBtn">Capabilities Matrix</button>
+      <button class="secondary" id="netInfoBtn">الشبكة</button>
+      <button class="secondary" id="fingerprintBtn">بصمة المتصفح</button>
+      <button class="ghost" id="clearDevicesBtn">مسح</button>
+    </div>
+    <div id="deviceLog" class="log" style="margin-bottom:12px;">جاهز</div>
+    <div id="deviceList"></div>
+    <div id="gattList"></div>
+    <div id="capsList" class="grid" style="margin-top:10px"></div>
+  </div>
+
+  <!-- SIGNALS -->
+  <div class="panel hidden" id="tab-signals">
+    <h2>// إشارات + اختبار Latency/Jitter + تثليث</h2>
+    <div class="controls">
+      <button class="action" id="signalScanBtn">فحص شامل</button>
+      <button class="secondary" id="latencyProbeBtn">قياس RTT / Jitter</button>
+      <button class="secondary" id="triStartBtn">بدء التثليث</button>
+      <button class="secondary" id="triStopBtn">إيقاف</button>
+      <button class="ghost" id="clearSignalsBtn">مسح</button>
+    </div>
+    <div id="signalLog" class="log" style="margin-bottom:12px;">جاهز</div>
+    <div id="signalList"></div>
+    <div id="triResult"></div>
+  </div>
+
+  <!-- SENSORS -->
+  <div class="panel hidden" id="tab-sensors">
+    <h2>// المستشعرات الحية</h2>
+    <div class="alert-box warn">المستشعرات تحتاج HTTPS + إذن. يراقب TinyAI أي قفزات حادة في القراءات تلقائياً.</div>
+    <div class="controls">
+      <button class="action" id="sensorScanBtn">تشغيل الكل</button>
+      <button class="secondary" id="accelBtn">التسارع</button>
+      <button class="secondary" id="gyroBtn">الجيروسكوب</button>
+      <button class="secondary" id="magnetBtn">المغناطيسية</button>
+      <button class="ghost" id="clearSensorsBtn">مسح</button>
+    </div>
+    <div id="sensorLog" class="log" style="margin-bottom:12px;">جاهز</div>
+    <div id="sensorGrid" class="sensor-grid"></div>
+  </div>
+
+  <!-- NEURAL / TINY AI -->
+  <div class="panel hidden" id="tab-neural">
+    <h2>// محرك TinyAI — استنتاج بايزي + إدارة القواعد المخصصة</h2>
+    <div class="controls">
+      <button class="action" id="neuralRunBtn">تحليل شامل</button>
+      <button class="secondary" id="neuralDeepBtn">تحليل عميق + دمج</button>
+      <button class="ghost" id="neuralClearBtn">إعادة تعيين</button>
+    </div>
+    <div class="row">
+      <div>
+        <h3>إدارة قواعد الكشف (محفوظة محلياً)</h3>
+        <div class="controls">
+          <input type="text" id="ruleLabel" placeholder="اسم القاعدة" style="flex:1">
+          <input type="text" id="ruleRegex" placeholder="Regex مثل token|key" style="flex:1;direction:ltr">
+          <button class="secondary" id="addRuleBtn">إضافة</button>
+        </div>
+        <div id="rulesContainer"></div>
+      </div>
+      <div>
+        <h3>فحص نص أو JSON يدوياً</h3>
+        <textarea id="neuralInput" placeholder="الصق نص أو JSON للفحص…"></textarea>
+        <button class="secondary" id="neuralAnalyzeBtn" style="margin-top:6px">فحص النص</button>
+      </div>
+    </div>
+    <div id="neuralOut" class="log" style="margin-top:12px;">بانتظار التشغيل</div>
+  </div>
+
+  <!-- FUSION -->
+  <div class="panel hidden" id="tab-fusion">
+    <h2>// الدمج الذكي للبيانات (TinyAI Correlation)</h2>
+    <div class="controls">
+      <button class="action" id="fusionRunBtn">تشغيل الدمج الذكي</button>
+      <button class="ghost" id="fusionClearBtn">مسح</button>
+    </div>
+    <div id="fusionLog" class="log" style="margin-bottom:12px;">جاهز</div>
+    <div id="fusionList"></div>
+  </div>
+
+  <!-- TOOLS -->
+  <div class="panel hidden" id="tab-tools">
+    <h2>// أدوات — KML + صوت + WakeLock + اهتزاز</h2>
+    <div class="controls">
+      <button class="action" id="kmlBtn">تصدير KML</button>
+      <button class="secondary" id="voiceBtn">🎤 أوامر صوتية</button>
+      <button class="secondary" id="wakeLockBtn">🔒 Wake Lock</button>
+      <button class="secondary" id="vibrateBtn">📳 اهتزاز</button>
+    </div>
+    <div id="toolsLog" class="log">جاهز</div>
+  </div>
+
+  <!-- EXPORT -->
+  <div class="panel hidden" id="tab-export">
+    <h2>// تصدير التقرير التفاعلي / استيراد / مسح</h2>
+    <div class="controls">
+      <button class="action" id="exportJsonBtn">JSON</button>
+      <button class="secondary" id="exportHtmlBtn">تقرير HTML تفاعلي</button>
+      <button class="secondary" id="exportMdBtn">Markdown</button>
+      <button class="secondary" id="importBtn">استيراد JSON</button>
+      <button class="danger" id="wipeBtn">مسح الكل</button>
+    </div>
+    <input type="file" id="importInput" accept="application/json" style="display:none">
+    <div id="exportLog" class="log">جاهز</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+const DEFAULT_RULES = [
+  { id:"R001", label:"insecure-http", pattern:"http:\\/\\/", weight:0.65, enabled:true },
+  { id:"R002", label:"credential-leak", pattern:"password|passwd|secret|token|api[_-]?key", weight:0.92, enabled:true },
+  { id:"R003", label:"ipv4-addr", pattern:"(\\d{1,3}\\.){3}\\d{1,3}", weight:0.45, enabled:true },
+  { id:"R004", label:"email-addr", pattern:"@[a-z0-9.-]+\\.[a-z]{2,}", weight:0.35, enabled:true },
+  { id:"R005", label:"base64-blob", pattern:"[A-Za-z0-9+/]{40,}={0,2}", weight:0.6, enabled:true },
+  { id:"R006", label:"sensitive-path", pattern:"\\/api\\/|\\/admin\\/|\\/internal\\/", weight:0.7, enabled:true },
+];
+
+const STATE = {
+  images: [], geolocation: null, ipGeo: null,
+  devices: [], signals: [], readings: [], sensors: [],
+  fingerprint: null, blips: [], trails: {}, kalman: {}, kalmanHistory: {},
+  lockedBlipId: null, fusion: [], gatt: null, wakeLock: null,
+  neural: { summary: {}, riskScore: 0, insights: [], rules: [...DEFAULT_RULES] },
+};
+
+const $ = (id) => document.getElementById(id);
+const escapeHTML = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const log = (el, msg, cls="info") => {
+  const ts = new Date().toISOString().slice(11,19);
+  const span = document.createElement("span");
+  span.className = cls; span.textContent = `[${ts}] ${msg}\n`;
+  el.appendChild(span); el.scrollTop = el.scrollHeight;
+};
+const logClear = (el) => { el.textContent = ""; };
+const toast = (msg) => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); };
+
+function hashAngle(key) {
+  const str = String(key || "target");
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) % 360;
+}
+function estimateRangeFromRSSI(rssi) {
+  if (typeof rssi !== "number" || Number.isNaN(rssi)) return null;
+  return Math.max(0.5, Math.min(250, Math.pow(10, (-59 - rssi) / 22)));
+}
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000, toRad = (d) => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+async function sha256Hex(buffer) {
+  if (!crypto?.subtle) return "unavailable";
+  const hash = await crypto.subtle.digest("SHA-256", buffer);
+  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2,"0")).join("");
+}
+
+/* ---------- TinyAI Local Engine ---------- */
+const TinyAI = {
+  evaluate() {
+    const insights = [];
+    let prior = 0.12;
+    const bump = (w, msg) => {
+      prior = (prior * w) / ((prior * w) + ((1 - prior) * (1 - w)));
+      insights.push(msg);
+    };
+
+    const gpsImgs = STATE.images.filter(i => i.exif?.gps?.lat != null);
+    if (gpsImgs.length) bump(0.68, `تم العثور على ${gpsImgs.length} صور تحتوي إحداثيات GPS.`);
+    if (STATE.devices.length >= 4) bump(0.58, `كثافة أجهزة متصلة/مكتشفة (${STATE.devices.length}).`);
+    if (STATE.gatt?.length) bump(0.6, `خدمات GATT مفتوحة للقراءة (${STATE.gatt.length}).`);
+
+    const fastLinks = STATE.signals.filter(s => s.name === "latency-probe" && s.jitter > 40);
+    if (fastLinks.length) bump(0.72, `تذبذب شبكة (Jitter) مرتفع في ${fastLinks.length} قياس.`);
+
+    if (STATE.blips.length) {
+      const avgConf = STATE.blips.reduce((a,b) => a + b.confidence, 0) / STATE.blips.length;
+      if (avgConf > 0.7) insights.push(`متوسط ثقة الرادار مرتفع (${(avgConf*100).toFixed(0)}%).`);
+      const outliers = STATE.blips.filter(b => Math.abs((b.kalmanVelocity || 0)) > 8);
+      if (outliers.length) bump(0.65, `رصد تغير سريع في المسافة لـ ${outliers.length} هدف.`);
+    }
+
+    const activeRules = STATE.neural.rules.filter(r => r.enabled);
+    const snapshot = JSON.stringify({ images: STATE.images.map(i => i.filename), devices: STATE.devices.map(d => d.name), signals: STATE.signals });
+    for (const r of activeRules) {
+      try {
+        if (new RegExp(r.pattern, "i").test(snapshot)) bump(r.weight, `تطابق قاعدة [${r.label}].`);
+      } catch (e) {}
+    }
+
+    const riskPct = Math.round(Math.min(0.99, Math.max(0.01, prior)) * 100);
+    STATE.neural.riskScore = riskPct;
+    STATE.neural.insights = insights;
+    STATE.neural.summary = {
+      images: STATE.images.length, gpsImages: gpsImgs.length,
+      devices: STATE.devices.length, signals: STATE.signals.length,
+      sensors: STATE.sensors.length, blips: STATE.blips.length, riskPct,
+    };
+
+    const banner = $("aiBannerText");
+    banner.textContent = insights.length ? insights.slice(0, 2).join(" · ") : "البيانات مستقرة ولا توجد شواذ واضحة حالياً.";
+    const cls = riskPct >= 65 ? "err" : riskPct >= 35 ? "warn" : "ok";
+    $("aiBannerScore").innerHTML = `<span class="badge ${cls}">Risk: ${riskPct}%</span>`;
+    return { riskPct, insights };
+  },
+  scoreText(text) {
+    const hits = [];
+    for (const r of STATE.neural.rules.filter(x => x.enabled)) {
+      try {
+        const rx = new RegExp(r.pattern, "ig");
+        const m = text.match(rx);
+        if (m) hits.push({ label: r.label, count: m.length, weight: r.weight });
+      } catch (e) {}
+    }
+    return hits;
+  }
+};
+
+/* ---------- Tabs & Theme ---------- */
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    document.querySelectorAll(".panel").forEach(p => p.classList.add("hidden"));
+    const target = document.getElementById("tab-" + tab.dataset.tab);
+    if (target) target.classList.remove("hidden");
+  });
+});
+$("themeToggle").addEventListener("click", () => document.body.classList.toggle("light"));
+$("aiGlobalBtn").addEventListener("click", () => {
+  const res = TinyAI.evaluate();
+  toast(`TinyAI: Risk ${res.riskPct}% (${res.insights.length} ملاحظات)`);
+});
+
+/* ---------- IndexedDB ---------- */
+const DB_NAME = "argus-v6-2", DB_STORE = "state";
+let dbPromise = null;
+function openDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(DB_STORE)) req.result.createObjectStore(DB_STORE); };
+    req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+async function dbSave(k, v) { const db = await openDB(); return new Promise((res,rej)=>{ const tx=db.transaction(DB_STORE,"readwrite"); tx.objectStore(DB_STORE).put(v,k); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }
+async function dbLoad(k) { const db = await openDB(); return new Promise((res,rej)=>{ const tx=db.transaction(DB_STORE,"readonly"); const r=tx.objectStore(DB_STORE).get(k); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function dbClear() { const db = await openDB(); return new Promise((res,rej)=>{ const tx=db.transaction(DB_STORE,"readwrite"); tx.objectStore(DB_STORE).clear(); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }
+
+/* ---------- EXIF ---------- */
+function readEXIF(buffer) {
+  const dv = new DataView(buffer);
+  if (dv.byteLength < 6 || dv.getUint16(0) !== 0xFFD8) return null;
+  let offset = 2;
+  const result = { gps:null, camera:null, datetime:null, software:null };
+  while (offset < dv.byteLength - 4) {
+    if (dv.getUint16(offset) !== 0xFFE1) { offset += 2; continue; }
+    const size = dv.getUint16(offset + 2);
+    const exifStart = offset + 4;
+    if (exifStart + 4 > dv.byteLength || dv.getUint32(exifStart) !== 0x45786966) { offset += size + 2; continue; }
+    const tiff = exifStart + 6, little = dv.getUint16(tiff) === 0x4949;
+    const u16 = (o) => dv.getUint16(o, little), u32 = (o) => dv.getUint32(o, little);
+    const str = (off, c) => { let s=""; for(let i=0;i<c-1 && off+i<dv.byteLength;i++){ const ch=dv.getUint8(off+i); if(!ch) break; s+=String.fromCharCode(ch);} return s; };
+    const ifd0 = tiff + u32(tiff + 4);
+    let gpsIFD = null;
+    for (let i = 0; i < u16(ifd0); i++) {
+      const e = ifd0 + 2 + i * 12, tag = u16(e), c = u32(e + 4), vo = e + 8;
+      if (tag === 0x8825) gpsIFD = tiff + u32(vo);
+      if (tag === 0x0132) result.datetime = str(c <= 4 ? vo : tiff + u32(vo), c);
+      if (tag === 0x010F) result.camera = (result.camera || "") + str(c <= 4 ? vo : tiff + u32(vo), c);
+      if (tag === 0x0110) result.camera = (result.camera || "") + " " + str(c <= 4 ? vo : tiff + u32(vo), c);
+    }
+    if (gpsIFD) {
+      const gps = { lat:null, lon:null, raw:{} };
+      const rat = (off, c) => { const v=[]; for(let i=0;i<c;i++){ const vo=tiff+u32(off+i*4); v.push(u32(vo+4)?u32(vo)/u32(vo+4):0); } return v; };
+      for (let i = 0; i < u16(gpsIFD); i++) {
+        const e = gpsIFD + 2 + i * 12, tag = u16(e), vo = e + 8;
+        if (tag === 0x0001) gps.raw.latRef = String.fromCharCode(dv.getUint8(vo));
+        if (tag === 0x0002) { const p = rat(vo,3); gps.lat = p[0]+p[1]/60+p[2]/3600; }
+        if (tag === 0x0003) gps.raw.lonRef = String.fromCharCode(dv.getUint8(vo));
+        if (tag === 0x0004) { const p = rat(vo,3); gps.lon = p[0]+p[1]/60+p[2]/3600; }
+      }
+      if (gps.lat !== null && gps.raw.latRef === "S") gps.lat = -gps.lat;
+      if (gps.lon !== null && gps.raw.lonRef === "W") gps.lon = -gps.lon;
+      result.gps = gps;
+    }
+    break;
+  }
+  return result;
+}
+
+/* ---------- Kalman ---------- */
+function kalmanInit(pos, vel = 0, q = 0.5, r = 5) { return { pos, vel, p00:1, p01:0, p11:1, q, r }; }
+function kalmanUpdate(k, m, dt = 0.5) {
+  const predPos = k.pos + k.vel * dt, predVel = k.vel;
+  const p00 = k.p00 + dt*(2*k.p01 + dt*k.p11) + k.q*dt*dt, p01 = k.p01 + dt*k.p11, p11 = k.p11 + k.q*dt;
+  const y = m - predPos, S = p00 + k.r, K0 = p00/S, K1 = p01/S;
+  k.pos = predPos + K0*y; k.vel = predVel + K1*y; k.p00 = (1-K0)*p00; k.p01 = (1-K0)*p01; k.p11 = p11 - K1*p01;
+  return { k, innovation: y };
+}
+
+/* ---------- Radar + 3D Orbit + Kalman Chart ---------- */
+const radarCanvas = $("radarCanvas"), radarCtx = radarCanvas.getContext("2d");
+const radar3dCanvas = $("radar3dCanvas"), kalmanChart = $("kalmanChart");
+const radarLog = $("radarLog"), blipList = $("blipList");
+let radarRunning = false, radarAnim = null, radarAngle = 0, radarRange = 200, radarSpeed = 5;
+let orbitYaw = 0.5, orbitPitch = 0.55, isDragging3D = false, lastDrag = { x:0, y:0 };
+let mediaRecorder = null, recordedChunks = [];
+
+radar3dCanvas.addEventListener("pointerdown", (e) => { isDragging3D = true; lastDrag = { x:e.clientX, y:e.clientY }; });
+window.addEventListener("pointerup", () => { isDragging3D = false; });
+window.addEventListener("pointermove", (e) => {
+  if (!isDragging3D) return;
+  orbitYaw += (e.clientX - lastDrag.x) * 0.01;
+  orbitPitch = Math.max(0.15, Math.min(1.2, orbitPitch + (e.clientY - lastDrag.y) * 0.008));
+  lastDrag = { x:e.clientX, y:e.clientY };
+});
+
+function classifySignalTarget(source, id) {
+  let cls = "AMBIENT-SRC", color = "#39c5cf", distance = 40, mode = "EST", angle = hashAngle(id), confidence = 0.35, signalTag = "local";
+  if (source.type === "gps") {
+    cls = "GPS-NODE"; color = "#39c5cf"; distance = Math.max(1, source.acc || 15);
+    angle = typeof source.heading === "number" && !Number.isNaN(source.heading) ? source.heading : hashAngle(id);
+    confidence = Math.max(0.2, Math.min(0.98, 1 - Math.min(distance, 200) / 220));
+    signalTag = `ACC ±${distance.toFixed(0)}m`; mode = "MEASURED";
+  } else if (source.type === "device") {
+    const rssiEst = estimateRangeFromRSSI(source.rssi);
+    if (source.devType === "bluetooth") { cls = "RF-BT-BEACON"; color = "#b392f0"; }
+    else if (source.devType === "usb") { cls = "BUS-USB-IF"; color = "#ffb347"; }
+    else if (source.devType === "network") {
+      cls = "LINK-RTT"; color = "#58a6ff"; distance = Math.max(5, Math.min(radarRange * 0.85, (source.rtt || 40) * 2));
+      signalTag = `RTT ${source.rtt ?? "?"}ms`; mode = "MEASURED";
+    } else { cls = "IO-ENDPOINT"; color = "#00ff9c"; }
+    if (rssiEst !== null) { distance = rssiEst; confidence = Math.max(0.3, Math.min(0.92, (120 + source.rssi) / 80)); signalTag = `RSSI ${source.rssi}dBm`; mode = "MEASURED"; }
+    else if (source.devType !== "network") { distance = 25 + (hashAngle(id + "r") % 120); confidence = 0.45; signalTag = source.devType || "device"; }
+  } else if (source.type === "signal") {
+    cls = source.name === "latency-probe" ? "LINK-RTT" : "TELEMETRY-SIG"; color = "#58a6ff";
+    distance = source.name === "latency-probe" ? Math.max(5, Math.min(radarRange * 0.9, (source.strength || 30) * 1.5)) : 18;
+    confidence = source.name === "latency-probe" ? 0.85 : 0.55; mode = source.name === "latency-probe" ? "MEASURED" : "EST";
+    signalTag = `${source.strength ?? "?"}${source.unit || ""}`;
+  } else if (source.type === "image") {
+    const hasGPS = source.exif?.gps?.lat != null;
+    cls = hasGPS ? "GEO-EXIF-ASSET" : "MEDIA-OBJ"; color = hasGPS ? "#00ff9c" : "#ffb347";
+    confidence = hasGPS ? 0.92 : 0.3; mode = hasGPS ? "MEASURED" : "EST"; signalTag = hasGPS ? "EXIF-GPS" : (source.format || "img");
+    distance = hasGPS && STATE.geolocation ? Math.min(radarRange * 0.95, Math.max(5, haversine(source.exif.gps.lat, source.exif.gps.lon, STATE.geolocation.lat, STATE.geolocation.lon) / 10)) : 35 + (hashAngle(id + "img") % 110);
+  } else if (source.type === "sensor") {
+    cls = "IMU-SENSOR"; color = "#39c5cf"; distance = 8 + (hashAngle(id + "s") % 35); confidence = 0.72; mode = "MEASURED"; signalTag = source.value || "live";
+  }
+  return { id, type: cls, color, label: source.name || source.filename || "unknown", distance, angle, confidence, signalTag, mode, ts: Date.now(), data: source };
+}
+
+function getFilteredBlips() {
+  const q = ($("blipSearch").value || "").trim().toLowerCase();
+  const type = $("blipFilterType").value;
+  const onlyM = $("radarOnlyMeasured").checked;
+  return STATE.blips.filter(b => {
+    if (type !== "ALL" && b.type !== type) return false;
+    if (onlyM && b.mode !== "MEASURED") return false;
+    if (q && !b.label.toLowerCase().includes(q) && !b.type.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function updateBlips() {
+  const list = [];
+  if (STATE.geolocation) list.push(classifySignalTarget({ type:"gps", name:"GPS-BROWSER", acc:STATE.geolocation.acc, heading:STATE.geolocation.head }, "gps-browser"));
+  STATE.devices.forEach((d, i) => list.push(classifySignalTarget({ type:"device", devType:d.type, name:d.name || "device", rssi:d.rssi, rtt:d.rtt }, `device-${d.id || d.name || i}`)));
+  STATE.signals.forEach((s, i) => list.push(classifySignalTarget({ type:"signal", name:s.name || "signal", strength:s.strength, unit:s.unit }, `signal-${s.name || i}`)));
+  STATE.images.forEach((im, i) => list.push(classifySignalTarget({ type:"image", name:im.filename || "image", exif:im.exif, format:im.format }, `image-${im.filename || im.url || i}`)));
+  STATE.sensors.forEach((s, i) => list.push(classifySignalTarget({ type:"sensor", name:s.name || "sensor", value:s.value }, `sensor-${s.name || i}`)));
+  STATE.blips = list;
+
+  for (const b of list) {
+    if (!STATE.trails[b.id]) STATE.trails[b.id] = [];
+    STATE.trails[b.id].push({ distance: b.distance, angle: b.angle });
+    if (STATE.trails[b.id].length > 20) STATE.trails[b.id].shift();
+    if (!STATE.kalman[b.id]) STATE.kalman[b.id] = kalmanInit(b.distance, 0);
+    const res = kalmanUpdate(STATE.kalman[b.id], b.distance, 0.5);
+    b.kalmanDistance = res.k.pos; b.kalmanVelocity = res.k.vel; b.innovation = res.innovation;
+    if (!STATE.kalmanHistory[b.id]) STATE.kalmanHistory[b.id] = [];
+    STATE.kalmanHistory[b.id].push({ raw: b.distance, est: b.kalmanDistance, inn: b.innovation });
+    if (STATE.kalmanHistory[b.id].length > 30) STATE.kalmanHistory[b.id].shift();
+  }
+  TinyAI.evaluate();
+  renderKalmanChart();
+}
+
+function renderKalmanChart() {
+  const ctx = kalmanChart.getContext("2d"), W = kalmanChart.width, H = kalmanChart.height;
+  ctx.clearRect(0, 0, W, H);
+  const id = STATE.lockedBlipId;
+  const hist = id ? STATE.kalmanHistory[id] : null;
+  if (!id || !hist || !hist.length) {
+    ctx.fillStyle = "#6e7681"; ctx.font = "12px monospace"; ctx.fillText("No target locked", 12, 24);
+    return;
+  }
+  const b = STATE.blips.find(x => x.id === id);
+  if (b) $("lockedInfo").textContent = `${b.label} [${b.type}] · raw=${b.distance.toFixed(1)}m · kalman=${b.kalmanDistance.toFixed(1)}m · vel=${b.kalmanVelocity.toFixed(2)} · inn=${b.innovation.toFixed(2)}`;
+  const maxV = Math.max(10, ...hist.map(p => Math.max(p.raw, p.est)));
+  const drawLine = (key, color) => {
+    ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2;
+    hist.forEach((p, i) => {
+      const x = (i / Math.max(1, hist.length - 1)) * (W - 20) + 10;
+      const y = H - 15 - (p[key] / maxV) * (H - 30);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  };
+  drawLine("raw", "#ffb347");
+  drawLine("est", "#00ff9c");
+}
+
+function drawRadar2D() {
+  const W = radarCanvas.width, H = radarCanvas.height, cx = W/2, cy = H/2, maxR = Math.min(cx, cy) - 10;
+  radarCtx.clearRect(0, 0, W, H);
+  for (let i = 1; i <= 5; i++) {
+    radarCtx.beginPath(); radarCtx.arc(cx, cy, (maxR/5)*i, 0, Math.PI*2);
+    radarCtx.strokeStyle = "rgba(0,255,156,0.16)"; radarCtx.stroke();
+  }
+  const sweepRad = radarAngle * Math.PI / 180;
+  radarCtx.beginPath(); radarCtx.moveTo(cx, cy);
+  radarCtx.lineTo(cx + Math.cos(sweepRad)*maxR, cy + Math.sin(sweepRad)*maxR);
+  radarCtx.strokeStyle = "rgba(0,255,156,0.75)"; radarCtx.lineWidth = 2; radarCtx.stroke();
+
+  const blips = getFilteredBlips();
+  if ($("radarHeatmap").checked) {
+    const hc = document.createElement("canvas"); hc.width = 180; hc.height = 180;
+    const hctx = hc.getContext("2d");
+    for (const b of blips) {
+      const r = Math.min(1, (b.kalmanDistance ?? b.distance)/radarRange) * 90;
+      const a = b.angle * Math.PI / 180;
+      const gx = 90 + Math.cos(a)*r, gy = 90 + Math.sin(a)*r;
+      const weight = Math.max(0.2, b.confidence);
+      const g = hctx.createRadialGradient(gx, gy, 0, gx, gy, 24);
+      g.addColorStop(0, `rgba(255,90,0,${weight*0.7})`); g.addColorStop(1, "rgba(255,90,0,0)");
+      hctx.fillStyle = g; hctx.beginPath(); hctx.arc(gx, gy, 24, 0, Math.PI*2); hctx.fill();
+    }
+    radarCtx.drawImage(hc, cx - maxR, cy - maxR, maxR*2, maxR*2);
+  }
+
+  for (const b of blips) {
+    const r = Math.min(1, (b.kalmanDistance ?? b.distance)/radarRange) * maxR;
+    const a = b.angle * Math.PI / 180;
+    const x = cx + Math.cos(a)*r, y = cy + Math.sin(a)*r;
+    if ($("radarTrails").checked && STATE.trails[b.id]?.length > 1) {
+      radarCtx.beginPath();
+      STATE.trails[b.id].forEach((t, i) => {
+        const tr = Math.min(1, t.distance/radarRange)*maxR, ta = t.angle*Math.PI/180;
+        if (i===0) radarCtx.moveTo(cx+Math.cos(ta)*tr, cy+Math.sin(ta)*tr);
+        else radarCtx.lineTo(cx+Math.cos(ta)*tr, cy+Math.sin(ta)*tr);
+      });
+      radarCtx.strokeStyle = b.color + "55"; radarCtx.stroke();
+    }
+    radarCtx.beginPath(); radarCtx.arc(x, y, b.id === STATE.lockedBlipId ? 9 : 4 + b.confidence*5, 0, Math.PI*2);
+    radarCtx.fillStyle = b.color; radarCtx.fill();
+    if ($("radarLabels").checked) {
+      radarCtx.fillStyle = b.color; radarCtx.font = "10px monospace";
+      radarCtx.fillText(`${b.label.slice(0,12)} [${b.type}]`, x + 9, y - 4);
+    }
+  }
+  renderBlipCards(blips);
+}
+
+function drawRadar3D() {
+  const ctx = radar3dCanvas.getContext("2d"), W = radar3dCanvas.width, H = radar3dCanvas.height;
+  const cx = W/2, cy = H/2 + 70, maxR = Math.min(W, H)*0.36;
+  ctx.clearRect(0, 0, W, H);
+  for (let i = 1; i <= 4; i++) {
+    ctx.beginPath(); ctx.ellipse(cx, cy, (maxR/4)*i, (maxR/4)*i*orbitPitch, 0, 0, Math.PI*2);
+    ctx.strokeStyle = "rgba(0,255,156,0.2)"; ctx.stroke();
+  }
+  const blips = getFilteredBlips();
+  for (const b of blips) {
+    const r = Math.min(1, (b.kalmanDistance ?? b.distance)/radarRange)*maxR;
+    const a = b.angle*Math.PI/180 + orbitYaw;
+    const x = cx + Math.cos(a)*r, y = cy + Math.sin(a)*r*orbitPitch, z = b.confidence*110;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - z); ctx.strokeStyle = b.color + "88"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y - z, b.id === STATE.lockedBlipId ? 9 : 4 + b.confidence*5, 0, Math.PI*2);
+    ctx.fillStyle = b.color; ctx.fill();
+    if ($("radarLabels").checked) { ctx.fillStyle = b.color; ctx.font = "10px monospace"; ctx.fillText(b.label.slice(0,12), x+8, y-z-4); }
+  }
+  renderBlipCards(blips);
+}
+
+function renderBlipCards(blips) {
+  blipList.innerHTML = blips.map(b => `
+    <div class="blip ${b.id === STATE.lockedBlipId ? "locked" : ""}" data-blip="${escapeHTML(b.id)}">
+      <div class="id">${escapeHTML(b.label)}</div>
+      <div class="type">${escapeHTML(b.type)} · ${escapeHTML(b.mode)}</div>
+      <div class="dist">${b.distance.toFixed(1)}m (K: ${(b.kalmanDistance ?? b.distance).toFixed(1)}m)</div>
+      <div class="conf">conf: ${(b.confidence*100).toFixed(0)}% · ${escapeHTML(b.signalTag)}</div>
+    </div>
+  `).join("");
+  blipList.querySelectorAll(".blip").forEach(el => el.addEventListener("click", () => {
+    STATE.lockedBlipId = el.dataset.blip;
+    renderKalmanChart();
+    drawRadar2D();
+  }));
+}
+
+function radarLoop() {
+  if (!radarRunning) return;
+  radarAngle = (radarAngle + radarSpeed * 0.5) % 360;
+  if ($("radar3DMode").checked) { radarCanvas.style.display="none"; radar3dCanvas.style.display="block"; drawRadar3D(); }
+  else { radarCanvas.style.display="block"; radar3dCanvas.style.display="none"; drawRadar2D(); }
+  radarAnim = requestAnimationFrame(radarLoop);
+}
+
+$("radarStartBtn").addEventListener("click", () => { if (!radarRunning) { radarRunning = true; updateBlips(); radarLoop(); log(radarLog, "radar started", "ok"); } });
+$("radarStopBtn").addEventListener("click", () => { radarRunning = false; if (radarAnim) cancelAnimationFrame(radarAnim); log(radarLog, "radar stopped", "warn"); });
+$("radarScanBtn").addEventListener("click", () => { updateBlips(); log(radarLog, `classified ${STATE.blips.length} blips · TinyAI Risk ${STATE.neural.riskScore}%`, "ok"); });
+$("radarClearBtn").addEventListener("click", () => { STATE.blips=[]; STATE.trails={}; STATE.kalman={}; STATE.kalmanHistory={}; STATE.lockedBlipId=null; blipList.innerHTML=""; renderKalmanChart(); logClear(radarLog); });
+$("radarRange").addEventListener("input", (e) => { radarRange = +e.target.value; $("radarRangeVal").textContent = radarRange; });
+$("radarSpeed").addEventListener("input", (e) => { radarSpeed = +e.target.value; });
+["blipSearch","blipFilterType","radarOnlyMeasured"].forEach(id => $(id).addEventListener("input", () => radarRunning || drawRadar2D()));
+
+$("radarScreenshotBtn").addEventListener("click", () => {
+  const src = $("radar3DMode").checked ? radar3dCanvas : radarCanvas;
+  const a = document.createElement("a"); a.href = src.toDataURL("image/png"); a.download = `radar-${Date.now()}.png`; a.click();
+});
+$("radarVideoBtn").addEventListener("click", () => {
+  const src = $("radar3DMode").checked ? radar3dCanvas : radarCanvas;
+  if (mediaRecorder?.state === "recording") { mediaRecorder.stop(); $("radarVideoBtn").textContent = "🎥 تسجيل"; return; }
+  recordedChunks = []; mediaRecorder = new MediaRecorder(src.captureStream(30), { mimeType:"video/webm" });
+  mediaRecorder.ondataavailable = (e) => { if (e.data.size) recordedChunks.push(e.data); };
+  mediaRecorder.onstop = () => { const u = URL.createObjectURL(new Blob(recordedChunks,{type:"video/webm"})); const a=document.createElement("a"); a.href=u; a.download=`radar-${Date.now()}.webm`; a.click(); URL.revokeObjectURL(u); };
+  mediaRecorder.start(); $("radarVideoBtn").textContent = "⏹ إيقاف";
+});
+
+/* ---------- Images + SHA-256 ---------- */
+const imageGrid = $("imageGrid"), imageLog = $("imageLog");
+async function analyzeImageBlob(url, filename, blob, buf) {
+  const exif = readEXIF(buf);
+  const sha = await sha256Hex(buf);
+  return { url, filename, format: (blob.type || "").split("/")[1] || "unknown", size: blob.size, sha256: sha, exif };
+}
+function renderImageCard(r) {
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = `<img src="${escapeHTML(r.url)}" loading="lazy"><div class="meta"><b>${escapeHTML(r.filename)}</b><div>${escapeHTML(r.format)} · ${(r.size/1024).toFixed(1)}KB</div><div>SHA: ${escapeHTML((r.sha256||"").slice(0,14))}…</div>${r.exif?.gps?.lat!=null?`<div style="color:var(--accent)">📍 ${r.exif.gps.lat.toFixed(4)}, ${r.exif.gps.lon.toFixed(4)}</div>`:""}</div>`;
+  imageGrid.appendChild(card);
+}
+$("scanImagesBtn").addEventListener("click", async () => {
+  logClear(imageLog); imageGrid.innerHTML = "";
+  const imgs = Array.from(document.querySelectorAll("img")).map(i => i.src).filter(Boolean);
+  for (const url of imgs) {
+    try { const res = await fetch(url); const blob = await res.blob(); const buf = await blob.arrayBuffer(); const item = await analyzeImageBlob(url, url.split("/").pop(), blob, buf); STATE.images.push(item); renderImageCard(item); }
+    catch (e) { log(imageLog, `blocked: ${url}`, "warn"); }
+  }
+  await dbSave("images", STATE.images); updateBlips();
+});
+$("scanRemoteBtn").addEventListener("click", async () => {
+  const url = prompt("رابط الصورة:"); if (!url) return;
+  try { const res = await fetch(url); const blob = await res.blob(); const buf = await blob.arrayBuffer(); const item = await analyzeImageBlob(url, url.split("/").pop(), blob, buf); STATE.images.push(item); renderImageCard(item); await dbSave("images", STATE.images); updateBlips(); }
+  catch (e) { log(imageLog, e.message, "err"); }
+});
+$("uploadBtn").addEventListener("click", () => $("uploadInput").click());
+$("uploadInput").addEventListener("change", async (e) => {
+  for (const f of e.target.files) {
+    const buf = await f.arrayBuffer();
+    const item = await analyzeImageBlob(URL.createObjectURL(f), f.name, f, buf);
+    STATE.images.push(item); renderImageCard(item);
+    log(imageLog, `${f.name} · SHA=${item.sha256.slice(0,16)}…`, "ok");
+  }
+  e.target.value = ""; await dbSave("images", STATE.images); updateBlips();
+});
+$("clearImagesBtn").addEventListener("click", async () => { STATE.images=[]; imageGrid.innerHTML=""; await dbSave("images",[]); updateBlips(); });
+$("reverseSearchBtn").addEventListener("click", () => { if (STATE.images[0]) window.open(`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(STATE.images[0].url)}`, "_blank"); });
+
+/* ---------- Geolocation + Polyline + GeoJSON ---------- */
+const geoLog = $("geoLog"); let watchId = null, mapInstance = null, heatLayer = null;
+function updateTrackStats() {
+  let dist = 0;
+  for (let i = 1; i < STATE.readings.length; i++) {
+    const a = STATE.readings[i-1], b = STATE.readings[i];
+    if (a.lat != null && b.lat != null) dist += haversine(a.lat, a.lon, b.lat, b.lon);
+  }
+  $("geoTotalDist").textContent = `${dist.toFixed(1)} m`;
+}
+$("geoBtn").addEventListener("click", () => {
+  navigator.geolocation?.getCurrentPosition(pos => {
+    const c = pos.coords;
+    STATE.geolocation = { lat:c.latitude, lon:c.longitude, acc:c.accuracy, speed:c.speed, head:c.heading, time:new Date(pos.timestamp).toISOString() };
+    STATE.readings.push({ ts:Date.now(), lat:c.latitude, lon:c.longitude, acc:c.accuracy });
+    $("geoStatus").textContent = "GRANTED"; $("geoStatus").className = "v good";
+    $("geoCoords").textContent = `${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;
+    $("geoAcc").textContent = `${c.accuracy.toFixed(1)} m`;
+    $("geoSpeed").textContent = c.speed != null ? `${c.speed.toFixed(2)} m/s` : "—";
+    updateTrackStats(); updateBlips(); log(geoLog, "GPS updated", "ok");
+  }, e => log(geoLog, e.message, "err"), { enableHighAccuracy:true });
+});
+$("watchBtn").addEventListener("click", () => {
+  if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; return; }
+  watchId = navigator.geolocation?.watchPosition(pos => {
+    const c = pos.coords;
+    STATE.geolocation = { lat:c.latitude, lon:c.longitude, acc:c.accuracy, speed:c.speed, head:c.heading };
+    STATE.readings.push({ ts:Date.now(), lat:c.latitude, lon:c.longitude, acc:c.accuracy });
+    updateTrackStats(); updateBlips();
+  });
+});
+$("ipGeoBtn").addEventListener("click", async () => {
+  try { const d = await (await fetch("https://ipapi.co/json/")).json(); STATE.ipGeo = d; $("ipAddr").textContent = d.ip||"—"; $("ipLoc").textContent = `${d.country_name||"—"} / ${d.city||"—"}`; $("ipIsp").textContent = d.org||"—"; }
+  catch (e) { log(geoLog, e.message, "err"); }
+});
+$("leafletBtn").addEventListener("click", async () => {
+  const g = STATE.geolocation; if (!g) return;
+  if (!window.L) {
+    const l = document.createElement("link"); l.rel="stylesheet"; l.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; document.head.appendChild(s);
+    await new Promise(r => s.onload = r);
+  }
+  if (mapInstance) mapInstance.remove();
+  mapInstance = L.map("map").setView([g.lat, g.lon], 15);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(mapInstance);
+  const pts = STATE.readings.filter(r => r.lat != null).map(r => [r.lat, r.lon]);
+  if (pts.length > 1) L.polyline(pts, { color:"#00ff9c", weight:3 }).addTo(mapInstance);
+  L.marker([g.lat, g.lon]).addTo(mapInstance).bindPopup(`GPS ±${g.acc.toFixed(0)}m`);
+});
+$("heatmapBtn").addEventListener("click", async () => {
+  if (!mapInstance || !STATE.geolocation) return;
+  if (!window.L.heatLayer) { const s=document.createElement("script"); s.src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"; document.head.appendChild(s); await new Promise(r=>s.onload=r); }
+  if (heatLayer) mapInstance.removeLayer(heatLayer);
+  heatLayer = L.heatLayer(STATE.readings.filter(r=>r.lat!=null).map(r=>[r.lat,r.lon,0.8]), { radius:25 }).addTo(mapInstance);
+});
+$("geojsonBtn").addEventListener("click", () => {
+  const features = STATE.readings.filter(r=>r.lat!=null).map(r=>({ type:"Feature", geometry:{ type:"Point", coordinates:[r.lon,r.lat] }, properties:{ ts:r.ts, acc:r.acc } }));
+  const u = URL.createObjectURL(new Blob([JSON.stringify({ type:"FeatureCollection", features }, null, 2)], { type:"application/geo+json" }));
+  const a=document.createElement("a"); a.href=u; a.download=`argus-track-${Date.now()}.geojson`; a.click(); URL.revokeObjectURL(u);
+});
+
+/* ---------- Devices + GATT + Capabilities ---------- */
+const deviceLog = $("deviceLog"), deviceList = $("deviceList"), gattList = $("gattList");
+let lastBT = null;
+const getProps = (p) => Array.isArray(p) ? p : Object.entries(p||{}).filter(([,v])=>v).map(([k])=>k);
+function renderDev(d) { const el=document.createElement("div"); el.className="signal-card"; el.innerHTML=`<div class="name">${escapeHTML(d.name)}</div><div class="addr">${escapeHTML(d.id||"—")} · ${escapeHTML(d.type)}</div>`; deviceList.appendChild(el); }
+$("btScanBtn").addEventListener("click", async () => {
+  if (!navigator.bluetooth) return log(deviceLog, "Bluetooth unavailable", "err");
+  try { lastBT = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[] }); const e={name:lastBT.name||"BT", id:lastBT.id, type:"bluetooth"}; STATE.devices.push(e); renderDev(e); updateBlips(); }
+  catch (e) { log(deviceLog, e.message, "err"); }
+});
+$("btGattBtn").addEventListener("click", async () => {
+  if (!lastBT?.gatt) return log(deviceLog, "Select BT device first", "warn");
+  try {
+    const server = await lastBT.gatt.connect(), services = await server.getPrimaryServices();
+    STATE.gatt = []; gattList.innerHTML = "";
+    for (const s of services) {
+      const chars = await s.getCharacteristics(), sc = { uuid:s.uuid, chars:[] };
+      for (const c of chars) {
+        const props = getProps(c.properties), rec = { uuid:c.uuid, props };
+        if (props.includes("read")) { try { const v=await c.readValue(); rec.val=new TextDecoder().decode(v); } catch(e){} }
+        sc.chars.push(rec);
+      }
+      STATE.gatt.push(sc);
+    }
+    log(deviceLog, `GATT: ${STATE.gatt.length} services read`, "ok"); updateBlips();
+  } catch (e) { log(deviceLog, e.message, "err"); }
+});
+$("usbBtn").addEventListener("click", async () => {
+  (await navigator.usb?.getDevices?.() || []).forEach(d => { const e={name:d.productName||"USB", id:`${d.vendorId.toString(16)}:${d.productId.toString(16)}`, type:"usb"}; STATE.devices.push(e); renderDev(e); });
+  updateBlips();
+});
+$("mediaBtn").addEventListener("click", async () => {
+  (await navigator.mediaDevices?.enumerateDevices?.() || []).forEach(d => { const e={name:d.label||d.kind, id:d.deviceId, type:d.kind}; STATE.devices.push(e); renderDev(e); });
+  updateBlips();
+});
+$("capsBtn").addEventListener("click", () => {
+  const c = document.createElement("canvas");
+  const caps = {
+    WebGL2: !!c.getContext("webgl2"),
+    WebGPU: "gpu" in navigator,
+    WebBluetooth: "bluetooth" in navigator,
+    WebUSB: "usb" in navigator,
+    ServiceWorker: "serviceWorker" in navigator,
+    MediaCaps: "mediaCapabilities" in navigator,
+    Threads: navigator.hardwareConcurrency || "?",
+  };
+  $("capsList").innerHTML = Object.entries(caps).map(([k,v]) => `<div class="card"><b>${escapeHTML(k)}</b><div style="color:${v?"var(--accent)":"var(--danger)"}">${escapeHTML(v)}</div></div>`).join("");
+});
+$("netInfoBtn").addEventListener("click", () => {
+  const conn = navigator.connection; if (!conn) return log(deviceLog, "unavailable", "warn");
+  const e = { name:`net-${conn.effectiveType}`, id:"net", type:"network", rtt:conn.rtt };
+  STATE.devices.push(e); renderDev(e); updateBlips();
+});
+$("fingerprintBtn").addEventListener("click", () => {
+  STATE.fingerprint = { ua:navigator.userAgent, lang:navigator.language, tz:Intl.DateTimeFormat().resolvedOptions().timeZone, screen:`${screen.width}x${screen.height}` };
+  log(deviceLog, JSON.stringify(STATE.fingerprint, null, 2), "info");
+});
+$("clearDevicesBtn").addEventListener("click", () => { STATE.devices=[]; deviceList.innerHTML=""; gattList.innerHTML=""; updateBlips(); });
+
+/* ---------- Signals + RTT/Jitter Probe ---------- */
+const signalLog = $("signalLog"), signalList = $("signalList");
+let triTimer = null;
+function renderSig(s) { const el=document.createElement("div"); el.className="signal-card"; el.innerHTML=`<div class="name">${escapeHTML(s.name)}</div><div class="strength">${escapeHTML(s.strength)}${escapeHTML(s.unit||"")}</div><div class="addr">${escapeHTML(s.detail||"")}</div>`; signalList.appendChild(el); }
+$("signalScanBtn").addEventListener("click", async () => {
+  signalList.innerHTML = "";
+  if (navigator.getBattery) { const b=await navigator.getBattery(); const s={name:"battery",strength:Math.round(b.level*100),unit:"%"}; STATE.signals.push(s); renderSig(s); }
+  if (navigator.connection) { const s={name:"network",strength:navigator.connection.downlink,unit:" Mbps",detail:`rtt=${navigator.connection.rtt}ms`}; STATE.signals.push(s); renderSig(s); }
+  await dbSave("signals", STATE.signals); updateBlips();
+});
+$("latencyProbeBtn").addEventListener("click", async () => {
+  const times = [];
+  for (let i = 0; i < 4; i++) {
+    const t0 = performance.now();
+    try { await fetch(location.href, { method:"HEAD", cache:"no-store" }); } catch (e) {}
+    times.push(performance.now() - t0);
+  }
+  const avg = times.reduce((a,b)=>a+b,0)/times.length;
+  const jitter = Math.max(...times) - Math.min(...times);
+  const sig = { name:"latency-probe", strength:+avg.toFixed(1), unit:" ms", jitter:+jitter.toFixed(1), detail:`jitter=${jitter.toFixed(1)}ms` };
+  STATE.signals.push(sig); renderSig(sig); log(signalLog, `RTT avg=${avg.toFixed(1)}ms · jitter=${jitter.toFixed(1)}ms`, "ok");
+  updateBlips();
+});
+$("triStartBtn").addEventListener("click", () => { if (!triTimer) triTimer = setInterval(() => $("geoBtn").click(), 4000); });
+$("triStopBtn").addEventListener("click", () => { clearInterval(triTimer); triTimer = null; });
+$("clearSignalsBtn").addEventListener("click", () => { STATE.signals=[]; signalList.innerHTML=""; updateBlips(); });
+
+/* ---------- Sensors ---------- */
+const sensorLog = $("sensorLog"), sensorGrid = $("sensorGrid"); const activeSensors = [];
+async function startSensor(Cls, name, unit, fields) {
+  if (!Cls) return log(sensorLog, `${name} unavailable`, "warn");
+  try {
+    const s = new Cls({ frequency: 3 });
+    s.addEventListener("reading", () => {
+      const val = fields.map(f => s[f]?.toFixed?.(2) ?? 0).join(" ");
+      STATE.sensors = STATE.sensors.filter(x => x.name !== name);
+      STATE.sensors.push({ name, value:val, unit });
+      sensorGrid.innerHTML = STATE.sensors.map(x => `<div class="sensor-card"><div class="name">${escapeHTML(x.name)}</div><div class="val">${escapeHTML(x.value)} ${escapeHTML(x.unit)}</div></div>`).join("");
+      updateBlips();
+    });
+    s.start(); activeSensors.push(s);
+  } catch (e) { log(sensorLog, e.message, "err"); }
+}
+$("sensorScanBtn").addEventListener("click", () => { startSensor(window.Accelerometer,"accel","m/s²",["x","y","z"]); startSensor(window.Gyroscope,"gyro","°/s",["x","y","z"]); startSensor(window.Magnetometer,"magnet","μT",["x","y","z"]); });
+$("accelBtn").addEventListener("click", () => startSensor(window.Accelerometer,"accel","m/s²",["x","y","z"]));
+$("gyroBtn").addEventListener("click", () => startSensor(window.Gyroscope,"gyro","°/s",["x","y","z"]));
+$("magnetBtn").addEventListener("click", () => startSensor(window.Magnetometer,"magnet","μT",["x","y","z"]));
+$("clearSensorsBtn").addEventListener("click", () => { activeSensors.forEach(s=>{try{s.stop()}catch(e){}}); STATE.sensors=[]; sensorGrid.innerHTML=""; updateBlips(); });
+
+/* ---------- TinyAI Rules UI ---------- */
+function renderRules() {
+  $("rulesContainer").innerHTML = STATE.neural.rules.map((r, i) => `
+    <div class="rule-item">
+      <label><input type="checkbox" data-ri="${i}" ${r.enabled?"checked":""}> <b>${escapeHTML(r.label)}</b> <code>${escapeHTML(r.pattern)}</code></label>
+      <button class="ghost" data-del="${i}" style="padding:2px 7px">✕</button>
+    </div>
+  `).join("");
+  $("rulesContainer").querySelectorAll("input[type=checkbox]").forEach(cb => cb.addEventListener("change", () => { STATE.neural.rules[+cb.dataset.ri].enabled = cb.checked; dbSave("rules", STATE.neural.rules); TinyAI.evaluate(); }));
+  $("rulesContainer").querySelectorAll("button[data-del]").forEach(b => b.addEventListener("click", () => { STATE.neural.rules.splice(+b.dataset.del, 1); dbSave("rules", STATE.neural.rules); renderRules(); TinyAI.evaluate(); }));
+}
+$("addRuleBtn").addEventListener("click", () => {
+  const label = $("ruleLabel").value.trim(), pattern = $("ruleRegex").value.trim();
+  if (!label || !pattern) return;
+  STATE.neural.rules.push({ id:"U"+Date.now(), label, pattern, weight:0.75, enabled:true });
+  $("ruleLabel").value = ""; $("ruleRegex").value = "";
+  dbSave("rules", STATE.neural.rules); renderRules(); TinyAI.evaluate();
+});
+$("neuralRunBtn").addEventListener("click", () => {
+  const res = TinyAI.evaluate(); logClear($("neuralOut"));
+  log($("neuralOut"), `Risk: ${res.riskPct}%`, res.riskPct>60?"err":"ok");
+  res.insights.forEach(i => log($("neuralOut"), `• ${i}`, "cyan"));
+});
+$("neuralDeepBtn").addEventListener("click", () => { $("neuralRunBtn").click(); $("fusionRunBtn").click(); });
+$("neuralAnalyzeBtn").addEventListener("click", () => {
+  const hits = TinyAI.scoreText($("neuralInput").value);
+  logClear($("neuralOut"));
+  if (!hits.length) log($("neuralOut"), "لا توجد تطابقات.", "ok");
+  hits.forEach(h => log($("neuralOut"), `[${h.label}] count=${h.count} weight=${h.weight}`, "warn"));
+});
+$("neuralClearBtn").addEventListener("click", () => { logClear($("neuralOut")); });
+
+/* ---------- Fusion ---------- */
+$("fusionRunBtn").addEventListener("click", () => {
+  const logEl = $("fusionLog"), listEl = $("fusionList");
+  logClear(logEl); listEl.innerHTML = "";
+  const ai = TinyAI.evaluate();
+  const items = [];
+  if (STATE.images.some(i => i.exif?.gps?.lat != null) && STATE.geolocation) items.push({ t:"Image↔GPS", d:"تطابق جغرافي متاح للربط." });
+  if (STATE.devices.length && STATE.signals.length) items.push({ t:"Devices↔Signals", d:`${STATE.devices.length} أجهزة مع ${STATE.signals.length} إشارات.` });
+  ai.insights.forEach(m => items.push({ t:"TinyAI", d:m }));
+  STATE.fusion = items;
+  items.forEach(it => { listEl.innerHTML += `<div class="fusion-item"><div class="title">${escapeHTML(it.t)}</div><div class="detail">${escapeHTML(it.d)}</div></div>`; });
+  log(logEl, `fusion complete: ${items.length} items`, "ok");
+});
+$("fusionClearBtn").addEventListener("click", () => { STATE.fusion=[]; $("fusionList").innerHTML=""; logClear($("fusionLog")); });
+
+/* ---------- Tools & Export ---------- */
+$("kmlBtn").addEventListener("click", () => {
+  const pts = STATE.readings.filter(r=>r.lat!=null).map((r,i)=>`<Placemark><name>P${i+1}</name><Point><coordinates>${r.lon},${r.lat},0</coordinates></Point></Placemark>`).join("");
+  const kml = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>ARGUS</name>${pts}</Document></kml>`;
+  const u=URL.createObjectURL(new Blob([kml],{type:"application/vnd.google-earth.kml+xml"})); const a=document.createElement("a"); a.href=u; a.download="argus.kml"; a.click(); URL.revokeObjectURL(u);
+});
+let recog=null;
+$("voiceBtn").addEventListener("click", () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return log($("toolsLog"), "unavailable", "err");
+  if (recog) { recog.stop(); recog=null; $("voiceBtn").textContent="🎤 أوامر صوتية"; return; }
+  recog=new SR(); recog.lang="ar-SA"; recog.continuous=true;
+  recog.onresult=(e)=>{ const t=e.results[e.results.length-1][0].transcript; if(t.includes("رادار")) $("radarStartBtn").click(); if(t.includes("تحليل")) $("aiGlobalBtn").click(); };
+  recog.start(); $("voiceBtn").textContent="⏹ إيقاف";
+});
+$("wakeLockBtn").addEventListener("click", async () => {
+  if (!("wakeLock" in navigator)) return;
+  if (STATE.wakeLock) { await STATE.wakeLock.release(); STATE.wakeLock=null; return; }
+  STATE.wakeLock = await navigator.wakeLock.request("screen");
+});
+$("vibrateBtn").addEventListener("click", () => navigator.vibrate?.([100,50,150]));
+
+$("exportJsonBtn").addEventListener("click", () => {
+  const u=URL.createObjectURL(new Blob([JSON.stringify(STATE,null,2)],{type:"application/json"}));
+  const a=document.createElement("a"); a.href=u; a.download=`argus-v6.2-${Date.now()}.json`; a.click(); URL.revokeObjectURL(u);
+});
+$("exportHtmlBtn").addEventListener("click", () => {
+  const rows = STATE.blips.map(b => `<tr><td>${escapeHTML(b.label)}</td><td>${escapeHTML(b.type)}</td><td>${b.distance.toFixed(1)}m</td><td>${(b.confidence*100).toFixed(0)}%</td></tr>`).join("");
+  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ARGUS v6.2 Report</title><style>body{background:#0a0c10;color:#c9d1d9;font-family:monospace;padding:20px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #1f2733;padding:8px;text-align:right}th{color:#00ff9c}</style></head><body><h1>ARGUS-LOCAL v6.2 — TinyAI Risk: ${STATE.neural.riskScore}%</h1><table><tr><th>الهدف</th><th>الفئة</th><th>المسافة</th><th>الثقة</th></tr>${rows}</table></body></html>`;
+  const u=URL.createObjectURL(new Blob([html],{type:"text/html"})); const a=document.createElement("a"); a.href=u; a.download=`argus-report-${Date.now()}.html`; a.click(); URL.revokeObjectURL(u);
+});
+$("exportMdBtn").addEventListener("click", () => {
+  let md = `# ARGUS-LOCAL v6.2\n- Risk: ${STATE.neural.riskScore}%\n- Blips: ${STATE.blips.length}\n`;
+  STATE.blips.forEach(b => md += `- ${b.label} [${b.type}] ${b.distance.toFixed(1)}m\n`);
+  const u=URL.createObjectURL(new Blob([md],{type:"text/markdown"})); const a=document.createElement("a"); a.href=u; a.download="argus.md"; a.click(); URL.revokeObjectURL(u);
+});
+$("importBtn").addEventListener("click", () => $("importInput").click());
+$("importInput").addEventListener("change", async (e) => {
+  try { Object.assign(STATE, JSON.parse(await e.target.files[0].text())); renderRules(); updateBlips(); toast("تم الاستيراد"); }
+  catch (err) { log($("exportLog"), err.message, "err"); }
+});
+$("wipeBtn").addEventListener("click", async () => { if (confirm("مسح الكل؟")) { await dbClear(); location.reload(); } });
+
+(async () => {
+  $("envStatus").textContent = `secure=${window.isSecureContext}`;
+  const savedRules = await dbLoad("rules"); if (savedRules?.length) STATE.neural.rules = savedRules;
+  renderRules();
+  const imgs = await dbLoad("images"); if (imgs?.length) { STATE.images = imgs; imgs.forEach(renderImageCard); }
+  const sigs = await dbLoad("signals"); if (sigs?.length) { STATE.signals = sigs; sigs.forEach(renderSig); }
+  updateBlips(); drawRadar2D();
+})();
+</script>
+</body>
+</html>
